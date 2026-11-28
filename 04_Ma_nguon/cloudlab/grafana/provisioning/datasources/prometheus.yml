@@ -1,0 +1,9 @@
+# Grafana tự nhận Prometheus làm nguồn dữ liệu, không cấu hình tay trên giao diện.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus-quiz
+    type: prometheus
+    access: proxy
+    url: http://localhost:9090
+    isDefault: true

@@ -1,0 +1,7 @@
+# Grafana tự nạp mọi file .json trong thư mục dưới đây làm dashboard.
+apiVersion: 1
+providers:
+  - name: quiz
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

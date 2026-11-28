@@ -1,0 +1,15 @@
+# Việc 2b: máy ảo mới tự xuất hiện, không sửa tay. discovery.py ghi targets.json từ API OpenNebula,
+# Prometheus đọc lại file này mỗi 5 giây.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: quiz-vms
+    file_sd_configs:
+      - files: ["/opt/cloudlab/run/targets.json"]
+        refresh_interval: 5s
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

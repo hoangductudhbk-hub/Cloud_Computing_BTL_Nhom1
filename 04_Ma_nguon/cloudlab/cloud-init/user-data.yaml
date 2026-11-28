@@ -1,0 +1,57 @@
+#cloud-config
+# Chạy tự động MỘT LẦN khi máy ảo khởi động lần đầu (không cần người dùng thao tác).
+# Việc 2a: tự cài node_exporter (agent giám sát) + chạy ứng dụng thi trắc nghiệm.
+# Yêu cầu: image Ubuntu cloud 22.04 (có cloud-init) và máy ảo ra được Internet (việc 1b).
+
+package_update: true
+packages:
+  - python3-pip
+  - python3-venv
+  - curl
+
+write_files:
+  - path: /opt/quiz/app.py
+    permissions: "0644"
+    content: |
+      # >>> Dán nội dung file app/app.py của đồ án vào đây (hoặc dùng bước tải bên dưới) <<<
+      # Cách đơn giản: để runcmd tải từ máy chủ điều khiển, xem biến APP_URL.
+
+  - path: /etc/systemd/system/node_exporter.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Prometheus Node Exporter
+      After=network-online.target
+      [Service]
+      User=nobody
+      ExecStart=/usr/local/bin/node_exporter --web.listen-address=:9100
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/quiz.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Quiz web app
+      After=network-online.target
+      [Service]
+      WorkingDirectory=/opt/quiz
+      ExecStart=/opt/quiz/venv/bin/gunicorn -w 2 -b 0.0.0.0:8080 app:app
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  # --- 1. node_exporter (agent giám sát) ---
+  - curl -fsSL -o /tmp/ne.tgz https://github.com/prometheus/node_exporter/releases/download/v1.8.1/node_exporter-1.8.1.linux-amd64.tar.gz
+  - tar -xzf /tmp/ne.tgz -C /tmp
+  - install -m 0755 /tmp/node_exporter-1.8.1.linux-amd64/node_exporter /usr/local/bin/node_exporter
+  # --- 2. Ứng dụng ---
+  - python3 -m venv /opt/quiz/venv
+  - /opt/quiz/venv/bin/pip install flask gunicorn
+  # Tải app từ máy chủ điều khiển (thay IP cho đúng; máy chủ chạy: python3 -m http.server 8000 trong thư mục app/)
+  - curl -fsSL -o /opt/quiz/app.py http://CONTROLLER_IP:8000/app.py
+  # --- 3. Bật dịch vụ ---
+  - systemctl daemon-reload
+  - systemctl enable --now node_exporter quiz
